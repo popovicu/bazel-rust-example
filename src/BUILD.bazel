@@ -1,0 +1,43 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary")
+
+_SRCS = [
+    "allocator.rs",
+    "main.rs",
+    "platform.rs",
+]
+
+# Bare-metal RISC-V firmware. Pinning `platform` here means we don't strictly
+# need `--platforms=...` on the command line — but passing it is still fine
+# and is what selects the riscv64gc-unknown-none-elf toolchain.
+rust_binary(
+    name = "firmware",
+    srcs = _SRCS,
+    edition = "2024",
+    platform = "//platforms:riscv64",
+    # rules_rust forwards this as `-C link-arg=-T<resolved path>` to rustc.
+    linker_script = "linker.ld",
+    rustc_flags = [
+        # No unwinding runtime on bare metal; abort on panic.
+        "-C", "panic=abort",
+        # Bare metal has no dynamic loader, so no PIC/PIE.
+        "-C", "relocation-model=static",
+        # Use rustc's bundled LLD. This sidesteps Bazel's cc_toolchain
+        # resolution entirely — no need to wire up a C cross-linker like
+        # riscv64-unknown-elf-ld.
+        "-C", "linker=rust-lld",
+    ],
+)
+
+# Browser WASM module. No linker script — wasm-ld handles layout. Same source
+# files as `:firmware`; the `#[cfg(target_arch = ...)]` gates in main.rs,
+# platform.rs and allocator.rs pick the right pieces.
+rust_binary(
+    name = "wasm",
+    srcs = _SRCS,
+    edition = "2024",
+    platform = "//platforms:wasm32",
+    rustc_flags = [
+        # Unwinding isn't supported on wasm32-unknown-unknown anyway.
+        "-C", "panic=abort",
+    ],
+)

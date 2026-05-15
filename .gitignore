@@ -1,0 +1,7 @@
+# Bazel convenience symlinks at the workspace root.
+/bazel-*
+
+# Editor leftovers.
+*.swp
+*.swo
+.DS_Store

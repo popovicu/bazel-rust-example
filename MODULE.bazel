@@ -1,0 +1,21 @@
+module(name = "bazel_rust_riscv", version = "0.0.0")
+
+bazel_dep(name = "rules_rust", version = "0.70.0")
+bazel_dep(name = "platforms", version = "1.0.0")
+
+# Register a Rust toolchain. `extra_target_triples` tells rules_rust to also
+# fetch the precompiled `rust-std` for the bare-metal RISC-V target, so we can
+# cross-compile without nightly / `-Z build-std`. Rust 1.85 ships the 2024
+# edition on stable.
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2024",
+    versions = ["1.85.0"],
+    extra_target_triples = [
+        "riscv64gc-unknown-none-elf",
+        "wasm32-unknown-unknown",
+    ],
+)
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")

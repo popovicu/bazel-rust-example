@@ -1,0 +1,27 @@
+package(default_visibility = ["//visibility:public"])
+
+# The platform we cross-compile *to*. `os:none` is the conventional constraint
+# for bare-metal / freestanding targets — combined with `cpu:riscv64`, Bazel
+# resolves the rules_rust toolchain registered for `riscv64gc-unknown-none-elf`
+# in MODULE.bazel.
+#
+# Usage: bazel build --platforms=//platforms:riscv64 //src:firmware
+platform(
+    name = "riscv64",
+    constraint_values = [
+        "@platforms//os:none",
+        "@platforms//cpu:riscv64",
+    ],
+)
+
+# Browser WASM. `os:none` because there's no OS underneath the wasm runtime —
+# we get linear memory + imported functions and nothing else.
+#
+# Usage: bazel build --platforms=//platforms:wasm32 //src:wasm
+platform(
+    name = "wasm32",
+    constraint_values = [
+        "@platforms//os:none",
+        "@platforms//cpu:wasm32",
+    ],
+)

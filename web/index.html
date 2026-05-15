@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bazel-rust-riscv: WASM build</title>
+<style>
+  body { font: 14px/1.4 ui-monospace, monospace; max-width: 720px; margin: 2rem auto; }
+  pre { background: #111; color: #ddd; padding: 1rem; border-radius: 4px; min-height: 4em; }
+</style>
+
+<h1>same Rust source, in your browser</h1>
+<p>Output below is produced by the WASM build of <code>src/main.rs</code>.
+   The Rust code calls an imported <code>host_print(ptr, len)</code>; this
+   page provides that function from JS and writes the bytes into the
+   <code>&lt;pre&gt;</code>.</p>
+
+<pre id="out"></pre>
+
+<script type="module">
+  const out = document.getElementById("out");
+  const decoder = new TextDecoder();
+
+  // `mem` is the wasm module's linear memory. We can't bind it until after
+  // instantiation, but the import needs to close over a stable reference —
+  // so we late-bind via a holder object.
+  const holder = { mem: null };
+
+  const imports = {
+    env: {
+      host_print(ptr, len) {
+        const bytes = new Uint8Array(holder.mem.buffer, ptr, len);
+        out.textContent += decoder.decode(bytes);
+      },
+    },
+  };
+
+  const { instance } = await WebAssembly.instantiateStreaming(
+    fetch("firmware.wasm"),
+    imports,
+  );
+
+  holder.mem = instance.exports.memory;
+  instance.exports.run();
+</script>
